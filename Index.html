@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronicles of Shinobi - Dual-Axis Timeline</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel for premium ninja aesthetics -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        cinzel: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        shinobi: {
+                            dark: '#0D0E12',
+                            panel: '#151821',
+                            accent: '#FF4A22', /* Kyuubi Orange-Red */
+                            konoha: '#E3342F',
+                            akatsuki: '#9B1C1C',
+                            sannin: '#805AD5',
+                            neutral: '#4A5568',
+                            border: '#2D3748'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #151821;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2D3748;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF4A22;
+        }
+        
+        /* Grid background mimicking blueprint/tactical scrolls */
+        .timeline-grid {
+            background-size: var(--year-width) 100%;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        }
+        
+        /* Pulse Animation for Major Event Beacons */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.25; box-shadow: 0 0 5px rgba(255, 74, 34, 0); }
+            50% { opacity: 0.55; box-shadow: 0 0 15px rgba(255, 74, 34, 0.6); }
+        }
+        .event-glow {
+            animation: pulse-glow 2.5s infinite ease-in-out;
+        }
+
+        /* Vertical text styling for clear event labeling */
+        .vertical-label {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+        }
+        
+        /* Custom dynamic height calculations */
+        .timeline-scroll-container {
+            height: calc(100vh - 280px);
+        }
+    </style>
+</head>
+<body class="bg-shinobi-dark text-gray-100 font-sans h-full overflow-hidden flex flex-col">
+
+    <header class="bg-shinobi-panel border-b border-shinobi-border px-6 py-4 flex flex-col md:flex-row justify-between items-center shrink-0 gap-4 z-10">
+        <div class="flex items-center space-x-4">
+            <div class="bg-shinobi-accent text-white p-2.5 rounded-xl shadow-lg shadow-shinobi-accent/20">
+                <i class="fa-solid fa-scroll text-2xl animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="font-cinzel text-xl md:text-2xl font-bold tracking-wider text-white">CHRONICLES OF SHINOBI</h1>
+                <p class="text-xs text-gray-400">Tactical Timeline of Lifespans & Historical Beacons</p>
+            </div>
+        </div>
+        
+        <!-- Live Statistics Counter -->
+        <div class="hidden lg:flex items-center space-x-6 text-xs text-gray-400 border-l border-shinobi-border pl-6">
+            <div>
+                <span class="block text-gray-500 font-semibold">TIMELINE SPAN</span>
+                <span id="stat-years" class="text-white font-mono text-sm">125 Years</span>
+            </div>
+            <div>
+                <span class="block text-gray-500 font-semibold">TOTAL HEROES/VILLAINS</span>
+                <span id="stat-characters" class="text-white font-mono text-sm">15 Registered</span>
+            </div>
+            <div>
+                <span class="block text-gray-500 font-semibold">CRITICAL BEACONS</span>
+                <span id="stat-events" class="text-white font-mono text-sm">13 Milestones</span>
+            </div>
+        </div>
+    </header>
+
+    <section class="bg-shinobi-panel border-b border-shinobi-border px-6 py-3 shrink-0 flex flex-col md:flex-row gap-4 items-center justify-between text-sm">
+        <!-- Search and Faction Filters -->
+        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div class="relative w-full sm:w-60">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400 pointer-events-none">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <input type="text" id="search-input" oninput="applyFilters()" placeholder="Search shinobi (e.g., Tobirama)..." class="w-full bg-shinobi-dark border border-shinobi-border rounded-lg pl-9 pr-4 py-2 text-gray-200 placeholder-gray-500 focus:outline-none focus:border-shinobi-accent text-xs transition">
+            </div>
+            
+            <div class="flex flex-wrap gap-1.5" id="faction-filters">
+                <button onclick="filterFaction('all')" class="faction-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-shinobi-accent text-white transition">All</button>
+                <button onclick="filterFaction('konoha')" class="faction-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-shinobi-dark text-gray-400 border border-shinobi-border hover:border-shinobi-accent hover:text-white transition">Konoha</button>
+                <button onclick="filterFaction('akatsuki')" class="faction-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-shinobi-dark text-gray-400 border border-shinobi-border hover:border-shinobi-accent hover:text-white transition">Akatsuki</button>
+                <button onclick="filterFaction('sannin')" class="faction-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-shinobi-dark text-gray-400 border border-shinobi-border hover:border-shinobi-accent hover:text-white transition">Sannin</button>
+            </div>
+        </div>
+
+        <!-- Scale Configuration & Event Display Options -->
+        <div class="flex flex-wrap items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+            <!-- Event Render Toggle -->
+            <div class="flex items-center space-x-2 bg-shinobi-dark px-3 py-1.5 rounded-lg border border-shinobi-border">
+                <span class="text-xs text-gray-400 font-medium"><i class="fa-solid fa-eye mr-1"></i> Events:</span>
+                <button id="btn-event-styled" onclick="setEventStyle('column')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-shinobi-accent text-white transition">Columns</button>
+                <button id="btn-event-minimal" onclick="setEventStyle('minimal')" class="px-2 py-0.5 rounded text-[11px] font-medium text-gray-400 hover:text-white transition">Lines</button>
+            </div>
+
+            <!-- Zoom Adjuster -->
+            <div class="flex items-center space-x-2 bg-shinobi-dark px-3 py-1.5 rounded-lg border border-shinobi-border">
+                <span class="text-xs text-gray-400 font-medium"><i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Zoom:</span>
+                <input type="range" id="zoom-slider" min="20" max="80" value="45" class="w-20 accent-shinobi-accent bg-gray-700 h-1 rounded-lg appearance-none cursor-pointer" oninput="adjustZoom(this.value)">
+                <span id="zoom-label" class="text-xs font-mono text-gray-300 w-8 text-right">45px</span>
+            </div>
+
+            <!-- Coordinate Era Toggle -->
+            <div class="flex items-center bg-shinobi-dark p-0.5 rounded-lg border border-shinobi-border">
+                <button id="btn-rel-time" onclick="setEraSystem('rel')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-shinobi-accent text-white transition">Relative</button>
+                <button id="btn-abs-time" onclick="setEraSystem('abs')" class="px-2.5 py-1 rounded-md text-xs font-medium text-gray-400 hover:text-white transition">Leaf Calendar</button>
+            </div>
+        </div>
+    </section>
+
+    <main class="flex-1 flex overflow-hidden relative">
+        
+        <!-- Timeline Workspace Area -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Horizontal Scroll Zone containing double axes and horizontal lifelines -->
+            <div id="timeline-viewport" class="timeline-scroll-container overflow-auto flex-1 relative bg-shinobi-dark select-none">
+                <div id="timeline-canvas" class="relative min-h-full timeline-grid transition-all duration-100 ease-out" style="--year-width: 45px;">
+                    
+                    <!-- TOP TIME AXIS -->
+                    <div id="top-axis" class="sticky top-0 bg-shinobi-panel/95 backdrop-blur-sm border-b border-shinobi-border h-10 flex items-center z-30 transition-all">
+                        <!-- Scale elements generated programmatically -->
+                    </div>
+
+                    <!-- WORLD EVENTS BACKGROUND BANDS CONTAINER (Renders below lifelines) -->
+                    <div id="event-bands-container" class="absolute inset-y-0 pointer-events-none z-0 w-full">
+                        <!-- Dynamic vertical color bands -->
+                    </div>
+
+                    <!-- CHARACTER HORIZONTAL LIFELINES CANVAS -->
+                    <div id="characters-container" class="pt-24 pb-12 relative z-20 space-y-6 min-w-max">
+                        <!-- Lifeline rows populated programmatically -->
+                    </div>
+
+                    <!-- BOTTOM TIME AXIS -->
+                    <div id="bottom-axis" class="sticky bottom-0 bg-shinobi-panel/95 backdrop-blur-sm border-t border-shinobi-border h-10 flex items-center z-30 transition-all">
+                        <!-- Scale elements generated programmatically -->
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Interactive Visual Guide / Legend -->
+            <div class="bg-shinobi-panel border-t border-shinobi-border px-6 py-2.5 flex flex-wrap justify-between items-center text-xs text-gray-400 gap-3 shrink-0">
+                <div class="flex flex-wrap gap-4 items-center">
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 bg-red-600 rounded-md inline-block shadow-sm"></span>
+                        <span>Konoha Faction</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 bg-rose-950 border border-red-500 rounded-md inline-block shadow-sm"></span>
+                        <span>Akatsuki Outfit</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 bg-purple-600 rounded-md inline-block shadow-sm"></span>
+                        <span>Legendary Sannin</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3 font-mono text-[10px] text-gray-500">
+                    <div><span class="text-white">●</span> Birth</div>
+                    <div><span class="text-white">✕</span> Death</div>
+                    <div><span class="text-emerald-400">❖</span> Living/Active</div>
+                </div>
+            </div>
+        </div>
+
+        <aside id="info-drawer" class="w-80 bg-shinobi-panel border-l border-shinobi-border flex flex-col justify-between shrink-0 transition-all duration-300 z-40 relative">
+            
+            <!-- Default Welcome Display (when no element is chosen) -->
+            <div id="drawer-welcome" class="p-8 text-center flex flex-col items-center justify-center h-full space-y-4">
+                <div class="w-16 h-16 rounded-full bg-shinobi-dark border border-shinobi-border flex items-center justify-center text-gray-500 text-2xl">
+                    <i class="fa-solid fa-compass-drafting animate-pulse"></i>
+                </div>
+                <h3 class="font-cinzel text-sm font-semibold text-white uppercase tracking-wider">Tactical Intelligence</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Hover over or click any event band, vertical title tag, or a shinobi's lifeline bar to retrieve verified history parameters.
+                </p>
+            </div>
+
+            <!-- Dynamic Profile Display -->
+            <div id="drawer-profile" class="hidden flex-col h-full overflow-y-auto">
+                <div class="p-5 border-b border-shinobi-border bg-shinobi-dark/50">
+                    <div class="flex justify-between items-start mb-3">
+                        <span id="profile-faction" class="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-md bg-shinobi-accent text-white">KONOHA</span>
+                        <button onclick="closeDrawer()" class="text-gray-500 hover:text-white transition"><i class="fa-solid fa-xmark text-sm"></i></button>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div id="profile-avatar" class="w-14 h-14 rounded-full border-2 border-shinobi-accent bg-shinobi-panel flex items-center justify-center text-2xl overflow-hidden shadow-md">
+                            🍥
+                        </div>
+                        <div>
+                            <h3 id="profile-name" class="font-cinzel text-md font-bold tracking-wide text-white">Naruto Uzumaki</h3>
+                            <p id="profile-title" class="text-[11px] text-gray-400 font-medium">Seventh Hokage, Jinchūriki</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-5 space-y-5 flex-1 text-xs">
+                    <!-- Birth & Death Coordinates -->
+                    <div class="grid grid-cols-2 gap-3 bg-shinobi-dark p-3 rounded-xl border border-shinobi-border">
+                        <div>
+                            <span class="block text-gray-500 text-[10px] uppercase font-semibold">Born</span>
+                            <span id="profile-birth" class="text-white font-mono font-bold">Year 0</span>
+                        </div>
+                        <div>
+                            <span class="block text-gray-500 text-[10px] uppercase font-semibold">Died / Status</span>
+                            <span id="profile-death" class="text-white font-mono font-bold">Alive</span>
+                        </div>
+                        <div class="col-span-2 pt-2 border-t border-shinobi-border/30">
+                            <span class="block text-gray-500 text-[10px] uppercase font-semibold">Lifespan Timeline</span>
+                            <span id="profile-lifespan" class="text-shinobi-accent font-bold">Active Era (32+ Years)</span>
+                        </div>
+                    </div>
+
+                    <!-- Chronological Milestones -->
+                    <div>
+                        <h4 class="font-cinzel text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-2.5 pb-1 border-b border-shinobi-border">Personal Milestones</h4>
+                        <div id="profile-milestones" class="space-y-3 relative before:absolute before:inset-y-0 before:left-2 before:w-0.5 before:bg-shinobi-border/60 pl-6">
+                            <!-- Populated programmatically -->
+                        </div>
+                    </div>
+
+                    <!-- Events Lived Through -->
+                    <div>
+                        <h4 class="font-cinzel text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-2 border-b border-shinobi-border pb-1">Historical Alignment</h4>
+                        <div id="profile-events" class="flex flex-wrap gap-1.5 pt-1">
+                            <!-- Dynamically generated badges -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Profile Display -->
+            <div id="drawer-event" class="hidden flex-col h-full overflow-y-auto">
+                <div class="p-5 border-b border-shinobi-border bg-shinobi-accent/10">
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-md bg-shinobi-accent text-white">WORLD EVENT</span>
+                        <button onclick="closeDrawer()" class="text-gray-500 hover:text-white transition"><i class="fa-solid fa-xmark text-sm"></i></button>
+                    </div>
+                    <h3 id="event-profile-name" class="font-cinzel text-md font-bold tracking-wide text-white">Nine-Tails Incident</h3>
+                    <p id="event-profile-date" class="text-xs text-shinobi-accent font-mono font-bold">Year 0 (K.Y. 60)</p>
+                </div>
+
+                <div class="p-5 space-y-4 flex-1 text-xs">
+                    <div>
+                        <span class="block text-gray-500 text-[10px] uppercase font-semibold mb-1">Incident Profile</span>
+                        <p id="event-profile-desc" class="text-gray-300 leading-relaxed bg-shinobi-dark p-3 rounded-xl border border-shinobi-border">
+                            Description of the critical history altering event.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h4 class="font-cinzel text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-2 border-b border-shinobi-border pb-1">Intersecting Shinobi</h4>
+                        <p class="text-[10px] text-gray-400 mb-2">Ninja active or born/deceased during this historical milestone:</p>
+                        <div id="event-profile-characters" class="space-y-2">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer of the Info Drawer -->
+            <div class="p-4 border-t border-shinobi-border bg-shinobi-dark/50 text-[10px] text-gray-500 text-center flex justify-between items-center shrink-0">
+                <span>Tactical Databook Integration</span>
+                <span class="font-mono text-gray-400">V2.5</span>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // HISTORICAL DATE STANDARDS
+        // Relative Era: Naruto's Birth Year is 0. 
+        // Leaf Era (Konoha Year - K.Y.): Naruto is born in K.Y. 60. K.Y. Year = Relative Year + 60.
+        // Timeline range from Year -90 (Pre-Konoha Founding) to Year +35.
+        const START_YEAR = -90;
+        const END_YEAR = 35;
+        const TOTAL_YEARS = END_YEAR - START_YEAR;
+
+        // Interactive Viewport Settings
+        let zoomLevel = 45; // Pixels per year
+        let activeEraSystem = 'rel'; // 'rel' (Naruto Birth = 0) vs 'abs' (Konoha Year)
+        let selectedFaction = 'all';
+        let searchQuery = '';
+        let eventDisplayLayout = 'column'; // 'column' (Shaded bands + vertical labels) or 'minimal' (Dotted lines)
+
+        // GLOBAL SHINOBI DATABOOK
+        // All chronological bugs fully resolved with correct historical hierarchies
+        const characters = [
+            {
+                id: 'naruto',
+                name: 'Naruto Uzumaki',
+                title: 'Seventh Hokage, Child of Prophecy',
+                avatar: '🍥',
+                faction: 'konoha',
+                birth: 0,
+                death: null, // Alive
+                bio: 'The hero of Konoha, third Jinchūr
